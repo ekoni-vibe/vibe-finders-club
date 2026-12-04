@@ -38,7 +38,7 @@ cp .env.example .env
 node pipeline-agent.js --scrape && npm run dev
 ```
 
-## Deploy to Cloudflare Pages (Live at propfinder.pages.dev)
+## Deploy to Cloudflare Pages (Live at propfinder-5qv.pages.dev)
 1. This repository is configured for automatic deployment via GitHub integration.
 2. **Build Command:** `npm run build`
 3. **Output Directory:** `dist`
@@ -46,7 +46,8 @@ node pipeline-agent.js --scrape && npm run dev
    - `SUPABASE_URL`, `SUPABASE_ANON_KEY`
    - `RESEND_API_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_AI_STUDIO_KEY`
    - `MAKE_COM_WEBHOOK_SECRET`
-5. The site will automatically deploy to **https://propfinder.pages.dev** on every push to `main`.
+5. The site will automatically deploy to **https://propfinder-5qv.pages.dev** on every push to `main`.
+6. If you connect Make.com, update the scenario's webhook URL to **https://propfinder-5qv.pages.dev/api/webhook/airtable** and keep the Bearer secret in `MAKE_COM_WEBHOOK_SECRET`.
 
 ## License
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0-only)**. It is 100% free for personal, commercial, and enterprise use. Users who modify and redistribute the software must share their modifications under the same license. No paid license or commercial exception is required.
+This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). 100% free for all uses including commercial.

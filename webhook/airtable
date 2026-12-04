@@ -1,3 +1,4 @@
+// Legacy standalone script — not used by Cloudflare Pages Functions.
 app.post('/webhook/airtable', async (req, res) => {
   try {
     const payload = req.body;
