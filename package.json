@@ -12,7 +12,9 @@
     "sync": "node scripts/supabase-sync.js",
     "test": "node --test",
     "build": "echo 'Static build' && mkdir dist && copy index.html dist\\ && copy business-models.js dist\\",
-    "preview": "npx serve dist",
+    "pages:build": "npm run build",
+    "preview": "npx wrangler pages dev dist",
+    "deploy": "npx wrangler pages deploy dist --project-name propfinder",
     "start": "node pipeline-agent.js"
   },
   "dependencies": {
@@ -23,5 +25,8 @@
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
   }
 }

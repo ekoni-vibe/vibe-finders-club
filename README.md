@@ -38,5 +38,28 @@ cp .env.example .env
 node pipeline-agent.js --scrape && npm run dev
 ```
 
+## Cloudflare Pages Deployment
+This project is deployed to Cloudflare Pages at `propfinder.pages.dev`.
+
+### Build & Deploy Locally
+```bash
+npm run pages:build      # outputs static assets to dist/
+npx wrangler pages deploy dist --project-name propfinder
+```
+
+### Cloudflare Pages Functions
+Serverless webhook handlers live in `/functions/`:
+- `functions/api/webhook.js` — POST `/api/webhook` for Airtable/Make.com deal submissions
+
+### Required Environment Variables
+Set these in the Cloudflare Dashboard (Pages → Settings → Environment variables):
+- `MAKE_COM_WEBHOOK_SECRET` — shared secret for webhook authorization
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY` — Supabase BYOK credentials
+- `OPENROUTER_API_KEY`, `GOOGLE_AI_STUDIO_KEY` — AI triage keys
+- `RESEND_API_KEY` — email delivery key
+
+## License
+
+
 ## License
 This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0-only)**. It is 100% free for personal, commercial, and enterprise use. Users who modify and redistribute the software must share their modifications under the same license. No paid license or commercial exception is required.

@@ -26,3 +26,8 @@ triage-ai-cache.json
 triage-execution-log.json
 
 extracted-listings.json
+
+.dev.vars
+.wrangler/
+wrangler.json
+.wranglerstate/
