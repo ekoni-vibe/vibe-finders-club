@@ -11,10 +11,8 @@
     "webhook": "node scripts/make-com-webhook.js",
     "sync": "node scripts/supabase-sync.js",
     "test": "node --test",
-    "build": "echo 'Static build' && mkdir dist && copy index.html dist\\ && copy business-models.js dist\\",
-    "pages:build": "npm run build",
-    "preview": "npx wrangler pages dev dist",
-    "deploy": "npx wrangler pages deploy dist --project-name propfinder",
+    "build": "node -e \"const fs=require('fs'); if(!fs.existsSync('dist')){fs.mkdirSync('dist',{recursive:true})}; fs.copyFileSync('index.html','dist/index.html'); fs.copyFileSync('business-models.js','dist/business-models.js'); console.log('Build complete')\"",
+    "preview": "npx serve dist",
     "start": "node pipeline-agent.js"
   },
   "dependencies": {
