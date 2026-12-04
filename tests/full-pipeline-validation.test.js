@@ -80,8 +80,8 @@ test('the support dialog displays only the donation instructions and safe placeh
   assert.ok(modal, 'Support This Project dialog should exist.');
   assert.match(modal, /Support This Project/);
   assert.match(modal, /Western Union \/ MoneyGram/);
-  assert.match(modal, /Receiver Legal Name:<\/strong>\s*<span>\[YOUR_LEGAL_NAME\]<\/span>/);
-  assert.match(modal, /Phone:<\/strong>\s*<span>\[YOUR_PHONE\]<\/span>/);
+  assert.match(modal, /Receiver Legal Name:<\/strong>\s*<span>Ebisa Wakjira Korssa<\/span>/);
+  assert.match(modal, /Phone:<\/strong>\s*<span>\+251 911 763 270<\/span>/);
   assert.match(
     modal,
     /Please contact me via GitHub Issues or Discussions for the exact city\/country branch details before sending\./,
