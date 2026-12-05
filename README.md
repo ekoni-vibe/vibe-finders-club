@@ -20,12 +20,17 @@ You supply your own API keys. We bear zero third-party costs and hold no user da
 - **Automation**: `MAKE_COM_WEBHOOK_SECRET`
 
 ## Support This Project
+
 This project is completely free. If it helps your workflow, consider supporting ongoing development via direct money transfer.
 
 **Western Union / MoneyGram**
 - **Receiver Legal Name**: Ebisa Wakjira Korssa
 - **Phone**: +251 911 763 270
 - *Contact via GitHub Issues for exact city/country branch details before sending.*
+
+See [FUNDING.yml](.github/FUNDING.yml) for additional funding options.
+
+No payment collection, invoicing, or license gate exists in this project. The "Usage & Billing" panel in the app is a transparency meter of your own BYOK API cost — never a software charge.
 
 **GitHub Sponsors**
 [![GitHub Sponsors](https://img.shields.io/github/sponsors/ekoni-vibe)](https://github.com/sponsors/ekoni-vibe)
@@ -51,3 +56,9 @@ node pipeline-agent.js --scrape && npm run dev
 
 ## License
 This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). 100% free for all uses including commercial.
+
+## Docs
+- [CONTRIBUTING.md](.github/CONTRIBUTING.md) — AGPL-3.0 terms, PR template, tests required
+- [SECURITY.md](.github/SECURITY.md) — responsible disclosure → ebisawakjira1@gmail.com
+- [SUPPORT.md](.github/SUPPORT.md) — donation-only support, GitHub Discussions
+- [FUNDING.yml](.github/FUNDING.yml) — funding options
