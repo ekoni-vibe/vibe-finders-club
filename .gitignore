@@ -6,23 +6,18 @@ node_modules/
 dist/
 coverage/
 *.log
-.triage-ai-cache.json
-triage-execution-log.json
-pending-remittances.json
-extracted-listings.json
-payout-config.json
-payment-config.json
+.vercel
+.netlify
+vercel.json
+api/
 .DS_Store
 Thumbs.db
 
-.vercel
-
+# Runtime data — kept locally, never committed
 executed-remittances.json
-
 pending-remittances.json
-
 triage-ai-cache.json
-
 triage-execution-log.json
-
 extracted-listings.json
+payout-config.json
+payment-config.json
