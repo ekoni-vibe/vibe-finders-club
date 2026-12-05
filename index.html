@@ -138,7 +138,9 @@
     }
   </style>
   <script src="./business-models.js"></script>
+  <script type="module" src="./lib/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body class="bg-terminal text-slate-200 font-mono min-h-screen" x-data="dealRoomApp()">
 
@@ -160,6 +162,10 @@
         <a href="#contracts" class="shrink-0 px-3 py-2 text-slate-400">Contracts</a>
         <a href="#outreach" class="shrink-0 px-3 py-2 text-slate-400">Outreach</a>
         <a href="#settings" class="shrink-0 px-3 py-2 text-slate-400">Settings</a>
+        <a href="#auth" class="shrink-0 px-3 py-2 text-slate-400">Auth</a>
+        <a href="#profile" class="shrink-0 px-3 py-2 text-slate-400">Profile</a>
+        <a href="#byok-settings" class="shrink-0 px-3 py-2 text-slate-400">BYOK</a>
+        <a href="#usage-meter" class="shrink-0 px-3 py-2 text-slate-400">Usage</a>
         <a href="#local-setup" class="shrink-0 px-3 py-2 text-slate-400">Local Setup</a>
       </nav>
     </header>
@@ -351,6 +357,30 @@
           class="shrink-0 px-4 py-3 text-xs font-bold uppercase tracking-wider transition-colors min-h-[44px]"
         >Settings</a>
         <a
+          href="#auth"
+          @click.prevent="setTab('auth')"
+          :class="activeTab === 'auth' ? 'border-b-2 border-emerald-500 text-emerald-300' : 'border-b-2 border-transparent text-slate-400 hover:text-slate-200'"
+          class="shrink-0 px-4 py-3 text-xs font-bold uppercase tracking-wider transition-colors min-h-[44px]"
+        >Auth</a>
+        <a
+          href="#profile"
+          @click.prevent="setTab('profile')"
+          :class="activeTab === 'profile' ? 'border-b-2 border-emerald-500 text-emerald-300' : 'border-b-2 border-transparent text-slate-400 hover:text-slate-200'"
+          class="shrink-0 px-4 py-3 text-xs font-bold uppercase tracking-wider transition-colors min-h-[44px]"
+        >Profile</a>
+        <a
+          href="#byok-settings"
+          @click.prevent="setTab('byok-settings')"
+          :class="activeTab === 'byok-settings' ? 'border-b-2 border-emerald-500 text-emerald-300' : 'border-b-2 border-transparent text-slate-400 hover:text-slate-200'"
+          class="shrink-0 px-4 py-3 text-xs font-bold uppercase tracking-wider transition-colors min-h-[44px]"
+        >BYOK Settings</a>
+        <a
+          href="#usage-meter"
+          @click.prevent="setTab('usage-meter')"
+          :class="activeTab === 'usage-meter' ? 'border-b-2 border-emerald-500 text-emerald-300' : 'border-b-2 border-transparent text-slate-400 hover:text-slate-200'"
+          class="shrink-0 px-4 py-3 text-xs font-bold uppercase tracking-wider transition-colors min-h-[44px]"
+        >Usage Meter</a>
+        <a
           href="#local-setup"
           @click.prevent="setTab('local-setup')"
           :class="activeTab === 'local-setup' ? 'border-b-2 border-emerald-500 text-emerald-300' : 'border-b-2 border-transparent text-slate-400 hover:text-slate-200'"
@@ -359,6 +389,19 @@
       </div>
     </div>
   </nav>
+
+  <!-- Sign-in required overlay for gated tabs -->
+  <section class="mt-4 border-2 border-amber-700 bg-amber-900/20 p-6 text-center" x-show="['models','contracts','outreach','settings','profile','byok-settings','usage-meter'].includes(activeTab) && !isAuthenticated" x-cloak>
+    <h2 class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Sign In Required</h2>
+    <p class="text-xs text-slate-300 mb-4">This feature requires authentication. Please sign in or create an account from the Auth tab.</p>
+    <button
+      type="button"
+      @click="setTab('auth')"
+      class="px-3 py-1.5 text-xs uppercase tracking-wider border-2 border-emerald-600 bg-emerald-900/40 hover:bg-emerald-900/50 text-emerald-300"
+    >
+      Go to Auth
+    </button>
+  </section>
 
   <!-- Main Grid -->
   <main class="max-w-7xl mx-auto p-4">
@@ -1470,7 +1513,7 @@
     </section>
 
     <!-- Module 5 — Seller Outreach & Feedback Relay -->
-    <section class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 no-print" x-show="activeTab === 'outreach'" x-cloak>
+    <section class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 no-print" x-show="activeTab === 'outreach' && isAuthenticated" x-cloak>
       <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
         // Module 5 — Seller Outreach &amp; Feedback Relay
       </h2>
@@ -1639,7 +1682,7 @@
     </section>
 
     <!-- Models — Business Model Configuration -->
-    <section id="models" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'models'" x-cloak>
+    <section id="models" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'models' && isAuthenticated" x-cloak>
       <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
         // Business Model
       </h2>
@@ -1680,7 +1723,7 @@
     </section>
 
     <!-- Contracts — Immutable Snapshot Generators -->
-    <section id="contracts" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24 module-3-section" x-show="activeTab === 'contracts'" x-cloak>
+    <section id="contracts" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24 module-3-section" x-show="activeTab === 'contracts' && isAuthenticated" x-cloak>
       <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
         // Contract Desk
       </h2>
@@ -1764,7 +1807,7 @@
     </section>
 
     <!-- Settings — JSON Import/Export & Support -->
-    <section id="settings" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'settings'" x-cloak>
+    <section id="settings" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'settings' && isAuthenticated" x-cloak>
       <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
         // Settings
       </h2>
@@ -1847,6 +1890,335 @@
 
   </main>
   </div>
+
+  <!-- Auth — Login / Signup (public, unauthenticated only) -->
+  <section id="auth" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'auth' && !isAuthenticated" x-cloak>
+    <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
+      // Sign In / Create Account
+    </h2>
+    <div class="max-w-md mx-auto space-y-4">
+      <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
+        <div class="flex gap-2 mb-4">
+          <button
+            type="button"
+            @click="authMode = 'login'"
+            :class="authMode === 'login' ? 'border-b-2 border-emerald-500 text-emerald-300' : 'border-b-2 border-transparent text-slate-400'"
+            class="px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors"
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            @click="authMode = 'signup'"
+            :class="authMode === 'signup' ? 'border-b-2 border-emerald-500 text-emerald-300' : 'border-b-2 border-transparent text-slate-400'"
+            class="px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors"
+          >
+            Create Account
+          </button>
+        </div>
+
+        <!-- Turnstile widget -->
+        <div class="mb-4" id="turnstile-widget"></div>
+
+        <template x-if="authMode === 'login'">
+          <div class="space-y-3">
+            <div class="space-y-2">
+              <label class="block text-[10px] uppercase tracking-wider text-slate-400">Email</label>
+              <input
+                type="email"
+                x-model="authEmail"
+                placeholder="you@example.com"
+                class="w-full bg-slate-800 border-2 border-slate-700 px-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-slate-500 min-h-[44px]"
+              />
+            </div>
+            <div class="space-y-2">
+              <label class="block text-[10px] uppercase tracking-wider text-slate-400">Password</label>
+              <input
+                type="password"
+                x-model="authPassword"
+                placeholder="••••••••"
+                class="w-full bg-slate-800 border-2 border-slate-700 px-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-slate-500 min-h-[44px]"
+              />
+            </div>
+            <button
+              type="button"
+              @click="signIn(authEmail, authPassword)"
+              :disabled="authLoading || !turnstileToken"
+              class="w-full px-3 py-2 text-xs uppercase tracking-wider border-2 transition-colors min-h-[44px]"
+              :class="
+                !turnstileToken
+                  ? 'border-slate-700 bg-slate-800 text-slate-500 cursor-not-allowed'
+                  : 'border-emerald-600 bg-emerald-900/40 hover:bg-emerald-900/50 text-emerald-300'"
+            >
+              Sign In
+            </button>
+          </div>
+        </template>
+
+        <template x-if="authMode === 'signup'">
+          <div class="space-y-3">
+            <div class="space-y-2">
+              <label class="block text-[10px] uppercase tracking-wider text-slate-400">Email</label>
+              <input
+                type="email"
+                x-model="authEmail"
+                placeholder="you@example.com"
+                class="w-full bg-slate-800 border-2 border-slate-700 px-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-slate-500 min-h-[44px]"
+              />
+            </div>
+            <div class="space-y-2">
+              <label class="block text-[10px] uppercase tracking-wider text-slate-400">Password</label>
+              <input
+                type="password"
+                x-model="authPassword"
+                placeholder="••••••••"
+                class="w-full bg-slate-800 border-2 border-slate-700 px-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-slate-500 min-h-[44px]"
+              />
+            </div>
+            <button
+              type="button"
+              @click="signUp(authEmail, authPassword)"
+              :disabled="authLoading || !turnstileToken"
+              class="w-full px-3 py-2 text-xs uppercase tracking-wider border-2 transition-colors min-h-[44px]"
+              :class="
+                !turnstileToken
+                  ? 'border-slate-700 bg-slate-800 text-slate-500 cursor-not-allowed'
+                  : 'border-emerald-600 bg-emerald-900/40 hover:bg-emerald-900/50 text-emerald-300'"
+            >
+              Create Account
+            </button>
+          </div>
+        </template>
+
+        <template x-if="authError">
+          <div class="border border-red-800 bg-red-950/40 px-3 py-2 text-xs text-red-300" x-text="authError"></div>
+        </template>
+      </div>
+
+      <div class="border-2 border-slate-700 bg-slate-800/60 p-4 text-xs text-slate-400">
+        <p class="mb-2">Public demo: browse read-only without an account. Sign in to save deals, buyers, pipeline stage, and BYOK keys.</p>
+        <p class="text-[10px] text-slate-500">Protected by Cloudflare Turnstile. No banking data is collected or stored.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Profile — user metadata view (authenticated only) -->
+  <section id="profile" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'profile' && isAuthenticated" x-cloak>
+    <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
+      // Profile
+    </h2>
+    <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-slate-100">Account</h3>
+      <div class="space-y-2 text-xs">
+        <div class="flex justify-between border-b border-slate-700 pb-1">
+          <span class="text-slate-500 uppercase">Email</span>
+          <span class="text-slate-200 break-all" x-text="user?.email"></span>
+        </div>
+        <div class="flex justify-between border-b border-slate-700 pb-1">
+          <span class="text-slate-500 uppercase">User ID</span>
+          <span class="text-slate-200 truncate" x-text="user?.id"></span>
+        </div>
+        <div class="flex justify-between border-b border-slate-700 pb-1">
+          <span class="text-slate-500 uppercase">Created</span>
+          <span class="text-slate-200" x-text="user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—'"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-slate-100">Profile Metadata</h3>
+      <div class="space-y-2 text-xs">
+        <div class="flex justify-between border-b border-slate-700 pb-1">
+          <span class="text-slate-500 uppercase">Full Name</span>
+          <input
+            type="text"
+            x-model="profileFullName"
+            class="bg-slate-900 border-2 border-slate-700 px-2 py-1 text-slate-200 focus:outline-none focus:border-emerald-500"
+            placeholder="Your name"
+          />
+        </div>
+        <div class="flex justify-between border-b border-slate-700 pb-1">
+          <span class="text-slate-500 uppercase">Preferred Currency</span>
+          <select
+            x-model="profileCurrency"
+            class="bg-slate-900 border-2 border-slate-700 px-2 py-1 text-slate-200 focus:outline-none focus:border-emerald-500"
+          >
+            <option value="USD">USD</option>
+            <option value="ETB">ETB</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+          </select>
+        </div>
+        <div class="flex justify-between border-b border-slate-700 pb-1">
+          <span class="text-slate-500 uppercase">Target ZIPs</span>
+          <input
+            type="text"
+            x-model="profileZips"
+            class="bg-slate-900 border-2 border-slate-700 px-2 py-1 text-slate-200 focus:outline-none focus:border-emerald-500"
+            placeholder="e.g. 38118, 44105, 63116"
+          />
+        </div>
+      </div>
+      <button
+        type="button"
+        @click="updateProfile({ full_name: profileFullName, preferred_currency: profileCurrency, target_zips: profileZips.split(',').map(s => s.trim()).filter(Boolean) })"
+        class="px-3 py-1.5 text-xs uppercase tracking-wider border-2 border-emerald-600 bg-emerald-900/40 hover:bg-emerald-900/50 text-emerald-300"
+      >
+        Save Profile
+      </button>
+      <template x-if="authError">
+        <div class="border border-red-800 bg-red-950/40 px-3 py-2 text-xs text-red-300" x-text="authError"></div>
+      </template>
+    </div>
+
+    <button
+      type="button"
+      @click="signOut()"
+      class="w-full px-3 py-2 text-xs uppercase tracking-wider border-2 border-red-600 bg-red-900/40 hover:bg-red-900/50 text-red-300"
+    >
+      Sign Out
+    </button>
+  </section>
+
+  <!-- BYOK Settings — AI provider + masked keys (authenticated only) -->
+  <section id="byok-settings" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'byok-settings' && isAuthenticated" x-cloak>
+    <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
+      // BYOK Settings
+    </h2>
+    <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-slate-100">AI Provider</h3>
+      <div class="space-y-3">
+        <label class="block text-[10px] uppercase tracking-wider text-slate-400">Provider</label>
+        <select
+          x-model="byokProvider"
+          class="w-full bg-slate-800 border-2 border-slate-700 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500 min-h-[44px]"
+        >
+          <option value="openrouter">OpenRouter</option>
+          <option value="google-ai-studio">Google AI Studio</option>
+        </select>
+        <p class="text-[10px] text-slate-500">Provider change re-points the AI triage helper. Keys live in your Supabase user metadata only — never server-side, never committed.</p>
+      </div>
+    </div>
+
+    <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-slate-100">API Keys</h3>
+      <div class="space-y-3">
+        <div class="space-y-2">
+          <label class="flex items-center justify-between">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400">OpenRouter API Key</span>
+            <span class="text-[10px] text-slate-500" x-text="maskedOpenRouterKey"></span>
+          </label>
+          <input
+            type="password"
+            x-model="byokOpenRouterKey"
+            placeholder="sk-or-…"
+            class="w-full bg-slate-900 border-2 border-slate-700 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500 min-h-[44px]"
+          />
+        </div>
+        <div class="space-y-2">
+          <label class="flex items-center justify-between">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400">Google AI Studio Key</span>
+            <span class="text-[10px] text-slate-500" x-text="maskedGoogleKey"></span>
+          </label>
+          <input
+            type="password"
+            x-model="byokGoogleKey"
+            placeholder="AI…"
+            class="w-full bg-slate-900 border-2 border-slate-700 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500 min-h-[44px]"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-slate-100">Resend</h3>
+      <div class="space-y-3">
+        <div class="space-y-2">
+          <label class="block text-[10px] uppercase tracking-wider text-slate-400">Sender Domain</label>
+          <input
+            type="text"
+            x-model="byokResendDomain"
+            placeholder="yourdomain.com"
+            class="w-full bg-slate-800 border-2 border-slate-700 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500 min-h-[44px]"
+          />
+          <p class="text-[10px] text-slate-500">Transactional email domain verified in Resend.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-2 border-amber-700 bg-amber-900/20 p-4 space-y-2">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-amber-300">Donation-Only Notice</h3>
+      <p class="mt-1 text-xs text-amber-200">
+        Software is free; sustained by donations via Western Union / MoneyGram to Ebisa Wakjira Korssa (+251 911 763 270).
+        This Usage &amp; Billing panel is a transparency meter of your own BYOK API cost — never a software charge.
+      </p>
+    </div>
+  </section>
+
+  <!-- Usage & Billing Transparency Meter (authenticated only) -->
+  <section id="usage-meter" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'usage-meter' && isAuthenticated" x-cloak>
+    <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
+      // Usage &amp; Billing Transparency
+    </h2>
+    <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-slate-100">Per-Provider API Usage</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse">
+          <thead class="bg-slate-800">
+            <tr class="border-b border-slate-700 text-slate-500 uppercase">
+              <th class="px-2 py-2 text-left">Provider</th>
+              <th class="px-2 py-2 text-right">Calls</th>
+              <th class="px-2 py-2 text-right">Est. Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-t border-slate-700/50">
+              <td class="px-2 py-2 text-slate-300">OpenRouter</td>
+              <td class="px-2 py-2 text-slate-200 text-right" x-text="usage.openrouter.calls"></td>
+              <td class="px-2 py-2 text-slate-200 text-right" x-text="usage.openrouter.cost"></td>
+            </tr>
+            <tr class="border-t border-slate-700/50">
+              <td class="px-2 py-2 text-slate-300">Google AI Studio</td>
+              <td class="px-2 py-2 text-slate-200 text-right" x-text="usage.googleAiStudio.calls"></td>
+              <td class="px-2 py-2 text-slate-200 text-right" x-text="usage.googleAiStudio.cost"></td>
+            </tr>
+            <tr class="border-t border-slate-700/50">
+              <td class="px-2 py-2 text-slate-300">Resend</td>
+              <td class="px-2 py-2 text-slate-200 text-right" x-text="usage.resend.calls"></td>
+              <td class="px-2 py-2 text-slate-200 text-right" x-text="usage.resend.cost"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-2 pt-2 border-t border-slate-700">
+        <div class="flex justify-between text-xs">
+          <span class="text-slate-500 uppercase">Total estimated BYOK cost</span>
+          <span class="text-slate-200 font-bold" x-text="totalUsageCost"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-2 border-amber-700 bg-amber-900/20 p-4 space-y-2">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-amber-300">Donation-Only Notice</h3>
+      <p class="mt-1 text-xs text-amber-200">
+        Software is free; sustained by donations via Western Union / MoneyGram to Ebisa Wakjira Korssa (+251 911 763 270).
+        This panel is a transparency meter of your own BYOK API cost — never a software charge. No payment collection, no invoicing, no license gate.
+      </p>
+    </div>
+  </section>
+
+  <script>
+    // Turnstile render callback
+    window.vfcTurnstileCallback = (token) => {
+      const app = document.querySelector('[x-data]');
+      if (app && app.__x) {
+        app.__x.setTurnstileToken(token);
+      }
+    };
+  </script>
+
+</body>
+</html>
 
   <script>
     /** Phase 3 — USD formatter for immutable contract snapshots */
@@ -2214,6 +2586,54 @@
         status: 'READY',
         activeTab: 'dashboard',
 
+        // Supabase Auth state
+        user: null,
+        session: null,
+        authLoading: true,
+        authMode: 'login',
+        authError: '',
+        turnstileToken: '',
+        turnstileLoaded: false,
+
+        // Auth form state
+        authEmail: '',
+        authPassword: '',
+        profileFullName: '',
+        profileCurrency: 'USD',
+        profileZips: '',
+
+        // BYOK settings state
+        byokProvider: 'openrouter',
+        byokOpenRouterKey: '',
+        byokGoogleKey: '',
+        byokResendDomain: '',
+
+        // Usage meter state
+        usage: {
+          openrouter: { calls: 0, cost: '$0.00' },
+          googleAiStudio: { calls: 0, cost: '$0.00' },
+          resend: { calls: 0, cost: '$0.00' },
+        },
+
+        get isAuthenticated() {
+          return !!this.user;
+        },
+
+        get maskedOpenRouterKey() {
+          if (!this.byokOpenRouterKey) return '—';
+          return '••••••••••••••••••••' + this.byokOpenRouterKey.slice(-4);
+        },
+
+        get maskedGoogleKey() {
+          if (!this.byokGoogleKey) return '—';
+          return '••••••••••••••••••••' + this.byokGoogleKey.slice(-4);
+        },
+
+        get totalUsageCost() {
+          const parse = (s) => Number(s.replace(/[^\d.]/g, '')) || 0;
+          const total = parse(this.usage.openrouter.cost) + parse(this.usage.googleAiStudio.cost) + parse(this.usage.resend.cost);
+          return '$' + total.toFixed(2);
+        },
         deal: {
           address: '',
           zip: '',
@@ -2353,6 +2773,7 @@
           });
 
           this.syncTabFromHash();
+          this.initAuth();
         },
 
         get availableBusinessModels() {
@@ -2429,7 +2850,7 @@
         },
 
         syncTabFromHash() {
-          const validTabs = ['dashboard', 'pipeline', 'valuation', 'models', 'contracts', 'outreach', 'settings', 'local-setup'];
+          const validTabs = ['dashboard', 'pipeline', 'valuation', 'models', 'contracts', 'outreach', 'settings', 'auth', 'profile', 'byok-settings', 'usage-meter', 'local-setup'];
           const hash = window.location.hash.replace(/^#/, '');
           this.activeTab = validTabs.includes(hash) ? hash : 'dashboard';
           if (!window.location.hash || !validTabs.includes(hash)) {
@@ -2440,6 +2861,102 @@
         setTab(tab) {
           this.activeTab = tab;
           window.location.hash = '#' + tab;
+        },
+
+        // ── Supabase Auth ──
+        async initAuth() {
+          try {
+            const { data: { session } } = await supabase.auth.getSession();
+            this.session = session;
+            this.user = session?.user || null;
+            this.authLoading = false;
+
+            supabase.auth.onAuthStateChange((event, session) => {
+              this.session = session;
+              this.user = session?.user || null;
+              if (event === 'SIGNED_OUT') {
+                this.activeTab = 'auth';
+              }
+            });
+          } catch (err) {
+            this.authError = 'Auth initialization failed';
+            this.authLoading = false;
+          }
+        },
+
+        async setTurnstileToken(token) {
+          this.turnstileToken = token;
+        },
+
+        async signUp(email, password) {
+          this.authError = '';
+          if (!this.turnstileToken) {
+            this.authError = 'Please complete the Turnstile verification.';
+            return;
+          }
+          try {
+            const { data, error } = await supabase.auth.signUp({
+              email,
+              password,
+              options: {
+                data: {
+                  target_zips: [],
+                  preferred_currency: 'USD',
+                  full_name: '',
+                },
+              },
+            });
+            if (error) throw error;
+            if (data.user && !data.session) {
+              this.authError = 'Verification email sent. Please check your inbox.';
+            } else {
+              this.authMode = 'login';
+            }
+          } catch (err) {
+            this.authError = err.message || 'Signup failed';
+          }
+        },
+
+        async signIn(email, password) {
+          this.authError = '';
+          if (!this.turnstileToken) {
+            this.authError = 'Please complete the Turnstile verification.';
+            return;
+          }
+          try {
+            const { error } = await supabase.auth.signInWithPassword({
+              email,
+              password,
+            });
+            if (error) throw error;
+          } catch (err) {
+            this.authError = err.message || 'Login failed';
+          }
+        },
+
+        async signOut() {
+          this.authError = '';
+          try {
+            await supabase.auth.signOut();
+            this.user = null;
+            this.session = null;
+            this.activeTab = 'auth';
+          } catch (err) {
+            this.authError = err.message || 'Logout failed';
+          }
+        },
+
+        async updateProfile(updates) {
+          if (!this.user) return;
+          try {
+            const { error } = await supabase.auth.updateUser({
+              data: { ...this.user.user_metadata, ...updates },
+            });
+            if (error) throw error;
+            this.authError = 'Profile updated.';
+          } catch (err) {
+            this.authError = err.message || 'Profile update failed';
+          }
         },
 
         setBusinessModel(modelId) {
