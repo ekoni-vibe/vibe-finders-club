@@ -14,7 +14,6 @@ const { calculateSellerFinancingOffer } = require('./seller-financing-calculator
 const { matchPropertyToBuyer } = require('./investor-matcher');
 const { analyzeDealWithFreeAI } = require('./ai-triage-helper');
 const { generateDualOfferCampaign, sendSellerOutreachEmail } = require('./outreach-workflow');
-const { stageRemittancePayment } = require('./remittance-generator');
 
 function parsePropertyTable(html, source) {
   const listings = [];
@@ -283,16 +282,12 @@ async function executeDealPipeline() {
     // 4. Send Email Outreach via Resend
     await sendSellerOutreachEmail(offerPackage);
 
-    // 5. Stage Remittance Payment for Your Name (Ethiopia)
-    const remittancePayload = stageRemittancePayment(deal, 0.02);
-
     executionLogs.push({
       timestamp: new Date().toISOString(),
       deal,
       aiAnalysis,
       investorMatch,
-      offerPackage,
-      remittancePayload
+      offerPackage
     });
   }
 
