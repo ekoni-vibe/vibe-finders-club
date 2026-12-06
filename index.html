@@ -138,6 +138,7 @@
     }
   </style>
   <script src="./business-models.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="./lib/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -1853,15 +1854,21 @@
       <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
         <h3 class="text-xs font-bold uppercase tracking-widest text-slate-100">Run Vibe Finders Club Locally</h3>
         <p class="mt-2 text-xs text-slate-400">
-          Vibe Finders Club is a single-file HTML application with no build step. Open <code class="text-emerald-400">index.html</code> directly in your browser, or serve it locally:
+          Vibe Finders Club is a single-file HTML application with no build step. Quick setup:
         </p>
         <div class="mt-2 bg-slate-950 border border-slate-700 p-3 rounded text-xs text-slate-200 overflow-x-auto">
-          <div class="text-emerald-400 font-bold mb-1">Option 1 — Direct open</div>
-          <div class="text-slate-300">Double-click <code class="text-emerald-400">index.html</code> or drag it into any browser window.</div>
-          <div class="text-emerald-400 font-bold mt-2 mb-1">Option 2 — Local server</div>
-          <div class="text-slate-300">Run <code class="text-emerald-400">npm run preview</code> (requires Node.js) then visit <code class="text-emerald-400">http://localhost:3000</code>.</div>
-          <div class="text-emerald-400 font-bold mt-2 mb-1">Option 3 — Cloudflare Pages</div>
-          <div class="text-slate-300">Deployed at <code class="text-emerald-400">https://propfindersclub.pages.dev</code> — no local setup required.</div>
+          <div class="text-emerald-400 font-bold mb-1">1. Clone</div>
+          <div class="text-slate-300">Run <code class="text-emerald-400">git clone https://github.com/ekoni-vibe/vibe-finders-club.git</code> then <code class="text-emerald-400">cd vibe-finders-club</code>.</div>
+          <div class="text-emerald-400 font-bold mt-2 mb-1">2. Install</div>
+          <div class="text-slate-300">Run <code class="text-emerald-400">npm install</code> to fetch dependencies.</div>
+          <div class="text-emerald-400 font-bold mt-2 mb-1">3. Copy env</div>
+          <div class="text-slate-300">Run <code class="text-emerald-400">cp .env.example .env</code> then edit <code class="text-emerald-400">.env</code> with your own values (never commit real keys).</div>
+          <div class="text-emerald-400 font-bold mt-2 mb-1">4. Keys</div>
+          <div class="text-slate-300">Add your BYOK keys to <code class="text-emerald-400">.env</code>: <code class="text-emerald-400">SUPABASE_URL</code>, <code class="text-emerald-400">SUPABASE_ANON_KEY</code>, <code class="text-emerald-400">RESEND_API_KEY</code>, <code class="text-emerald-400">OPENROUTER_API_KEY</code>, <code class="text-emerald-400">GOOGLE_AI_STUDIO_KEY</code>, <code class="text-emerald-400">MAKE_COM_WEBHOOK_SECRET</code>.</div>
+          <div class="text-emerald-400 font-bold mt-2 mb-1">5. Scrape</div>
+          <div class="text-slate-300">Run <code class="text-emerald-400">node pipeline-agent.js</code> to fetch property listings from configured sources.</div>
+          <div class="text-emerald-400 font-bold mt-2 mb-1">6. Dev</div>
+          <div class="text-slate-300">Open <code class="text-emerald-400">index.html</code> directly in your browser, or run <code class="text-emerald-400">python -m http.server 8765</code> and visit <code class="text-emerald-400">http://127.0.0.1:8765/index.html</code>.</div>
         </div>
       </div>
 
@@ -2774,6 +2781,10 @@
 
           this.syncTabFromHash();
           this.initAuth();
+
+          window.addEventListener('hashchange', () => {
+            this.syncTabFromHash();
+          });
         },
 
         get availableBusinessModels() {

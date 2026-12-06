@@ -25,6 +25,7 @@
     "node": ">=20.0.0"
   },
   "devDependencies": {
+    "playwright": "^1.65.2",
     "wrangler": "^4.171.0"
   }
 }
