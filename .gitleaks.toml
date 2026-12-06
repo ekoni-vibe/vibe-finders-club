@@ -1,0 +1,54 @@
+[rules]
+  [[rules]]
+  id = "supabase-url-anon-key"
+  description = "Detects Supabase URL and anon key patterns"
+  regex = '''
+  (?i)(SUPABASE_URL|SUPABASE_ANON_KEY)\s*[:=]\s*["']?[^"'\\s]+["']?
+  '''
+  secretGroup = 2
+
+  [[rules]]
+  id = "turnstile-keys"
+  description = "Detects Cloudflare Turnstile site/secret keys"
+  regex = '''
+  (?i)(TURNSTILE_SITE_KEY|TURNSTILE_SECRET_KEY)\s*[:=]\s*["']?[^"'\\s]+["']?
+  '''
+  secretGroup = 2
+
+  [[rules]]
+  id = "resend-api-key"
+  description = "Detects Resend API keys"
+  regex = '''
+  (?i)(RESEND_API_KEY)\s*[:=]\s*["']?re_[A-Za-z0-9]+["']?
+  '''
+  secretGroup = 2
+
+  [[rules]]
+  id = "make-com-webhook-secret"
+  description = "Detects Make.com webhook secret"
+  regex = '''
+  (?i)(MAKE_COM_WEBHOOK_SECRET)\s*[:=]\s*["']?[^"'\\s]+["']?
+  '''
+  secretGroup = 2
+
+  [[rules]]
+  id = "openrouter-key"
+  description = "Detects OpenRouter API keys"
+  regex = '''
+  (?i)(OPENROUTER_API_KEY)\s*[:=]\s*["']?sk-or-[A-Za-z0-9]+["']?
+  '''
+  secretGroup = 2
+
+  [[rules]]
+  id = "google-ai-studio-key"
+  description = "Detects Google AI Studio keys"
+  regex = '''
+  (?i)(GOOGLE_AI_STUDIO_KEY)\s*[:=]\s*["']?AI[Sy][a-zA-Z0-9_\-]+["']?
+  '''
+  secretGroup = 2
+
+[allowlist]
+  # Allow placeholder/example values
+  regex = '''
+  (?i)(your_|placeholder|example|dummy|fake|sample|redacted|change.?me|replace.?me|test\.only)
+  '''
