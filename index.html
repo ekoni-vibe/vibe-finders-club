@@ -1950,10 +1950,10 @@
             <button
               type="button"
               @click="signIn(authEmail, authPassword)"
-              :disabled="authLoading || !turnstileToken"
+              :disabled="authLoading || !turnstileToken || !authAvailable"
               class="w-full px-3 py-2 text-xs uppercase tracking-wider border-2 transition-colors min-h-[44px]"
               :class="
-                !turnstileToken
+                !turnstileToken || !authAvailable
                   ? 'border-slate-700 bg-slate-800 text-slate-500 cursor-not-allowed'
                   : 'border-emerald-600 bg-emerald-900/40 hover:bg-emerald-900/50 text-emerald-300'"
             >
@@ -1985,10 +1985,10 @@
             <button
               type="button"
               @click="signUp(authEmail, authPassword)"
-              :disabled="authLoading || !turnstileToken"
+              :disabled="authLoading || !turnstileToken || !authAvailable"
               class="w-full px-3 py-2 text-xs uppercase tracking-wider border-2 transition-colors min-h-[44px]"
               :class="
-                !turnstileToken
+                !turnstileToken || !authAvailable
                   ? 'border-slate-700 bg-slate-800 text-slate-500 cursor-not-allowed'
                   : 'border-emerald-600 bg-emerald-900/40 hover:bg-emerald-900/50 text-emerald-300'"
             >
@@ -1999,6 +1999,13 @@
 
         <template x-if="authError">
           <div class="border border-red-800 bg-red-950/40 px-3 py-2 text-xs text-red-300" x-text="authError"></div>
+        </template>
+
+        <template x-if="!authAvailable && !authError">
+          <div class="border border-amber-700 bg-amber-900/20 p-3 mt-2 text-xs text-amber-300">
+            <p class="mb-1">Sign-in unavailable in this environment — browse read-only.</p>
+            <p class="text-[9px] text-amber-400">Configure SUPABASE_URL and SUPABASE_ANON_KEY in Cloudflare Pages env vars to enable authentication.</p>
+          </div>
         </template>
       </div>
 
@@ -2601,6 +2608,9 @@
         authError: '',
         turnstileToken: '',
         turnstileLoaded: false,
+        authAvailable: false,
+        supabase: null,
+        turnstileSiteKey: null,
 
         // Auth form state
         authEmail: '',
@@ -2877,22 +2887,69 @@
         // ── Supabase Auth ──
         async initAuth() {
           try {
-            const { data: { session } } = await supabase.auth.getSession();
-            this.session = session;
-            this.user = session?.user || null;
-            this.authLoading = false;
+            const configResp = await fetch('/api/auth-config');
+            const config = await configResp.json();
 
-            supabase.auth.onAuthStateChange((event, session) => {
+            if (config.available && config.supabaseUrl && config.supabaseAnonKey) {
+              this.supabase = createSupabaseClient(config.supabaseUrl, config.supabaseAnonKey);
+              this.turnstileSiteKey = config.turnstileSiteKey || null;
+              this.authAvailable = true;
+
+              const { data: { session } } = await this.supabase.auth.getSession();
               this.session = session;
               this.user = session?.user || null;
-              if (event === 'SIGNED_OUT') {
-                this.activeTab = 'auth';
+
+              this.supabase.auth.onAuthStateChange((event, session) => {
+                this.session = session;
+                this.user = session?.user || null;
+                if (event === 'SIGNED_OUT') {
+                  this.activeTab = 'auth';
+                }
+              });
+
+              // Render Turnstile widget if site key is available
+              if (this.turnstileSiteKey) {
+                if (window.turnstile) {
+                  this.renderTurnstile();
+                } else {
+                  // Turnstile script loads asynchronously — retry on load
+                  const checkTurnstile = setInterval(() => {
+                    if (window.turnstile) {
+                      clearInterval(checkTurnstile);
+                      this.renderTurnstile();
+                    }
+                  }, 200);
+                  setTimeout(() => clearInterval(checkTurnstile), 10000);
+                }
               }
-            });
+            } else {
+              this.authAvailable = false;
+              this.supabase = null;
+              this.authError = '';
+            }
+            this.authLoading = false;
           } catch (err) {
-            this.authError = 'Auth initialization failed';
+            this.authAvailable = false;
+            this.supabase = null;
+            this.authError = '';
             this.authLoading = false;
           }
+        },
+
+        renderTurnstile() {
+          const container = document.getElementById('turnstile-widget');
+          if (!container || !this.turnstileSiteKey || !window.turnstile) return;
+          container.innerHTML = '';
+          window.turnstile.render(container, {
+            sitekey: this.turnstileSiteKey,
+            callback: (token) => {
+              const app = document.querySelector('[x-data]');
+              if (app && app.__x) {
+                app.__x.setTurnstileToken(token);
+              }
+            },
+            'action': 'signup',
+          });
         },
 
         async setTurnstileToken(token) {
@@ -2901,12 +2958,28 @@
 
         async signUp(email, password) {
           this.authError = '';
+          if (!this.authAvailable) {
+            this.authError = 'Sign-in unavailable in this environment — browse read-only.';
+            return;
+          }
           if (!this.turnstileToken) {
             this.authError = 'Please complete the Turnstile verification.';
             return;
           }
           try {
-            const { data, error } = await supabase.auth.signUp({
+            // Server-side Turnstile verification
+            const verifyResp = await fetch('/api/auth-signup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password, turnstileToken: this.turnstileToken }),
+            });
+            const verifyResult = await verifyResp.json();
+            if (!verifyResult.ok) {
+              this.authError = verifyResult.error || 'Signup verification failed.';
+              return;
+            }
+
+            const { data, error } = await this.supabase.auth.signUp({
               email,
               password,
               options: {
@@ -2930,12 +3003,16 @@
 
         async signIn(email, password) {
           this.authError = '';
+          if (!this.authAvailable) {
+            this.authError = 'Sign-in unavailable in this environment — browse read-only.';
+            return;
+          }
           if (!this.turnstileToken) {
             this.authError = 'Please complete the Turnstile verification.';
             return;
           }
           try {
-            const { error } = await supabase.auth.signInWithPassword({
+            const { error } = await this.supabase.auth.signInWithPassword({
               email,
               password,
             });
@@ -2948,7 +3025,9 @@
         async signOut() {
           this.authError = '';
           try {
-            await supabase.auth.signOut();
+            if (this.supabase) {
+              await this.supabase.auth.signOut();
+            }
             this.user = null;
             this.session = null;
             this.activeTab = 'auth';
@@ -2958,9 +3037,9 @@
         },
 
         async updateProfile(updates) {
-          if (!this.user) return;
+          if (!this.user || !this.supabase) return;
           try {
-            const { error } = await supabase.auth.updateUser({
+            const { error } = await this.supabase.auth.updateUser({
               data: { ...this.user.user_metadata, ...updates },
             });
             if (error) throw error;

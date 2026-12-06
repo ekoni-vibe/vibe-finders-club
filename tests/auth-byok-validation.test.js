@@ -33,16 +33,57 @@ test('index.html includes sign-in-required overlay for gated tabs', () => {
 });
 
 // ── Supabase client ──
-test('lib/supabase.js exports createClient-based supabase instance', () => {
+test('lib/supabase.js exports createSupabaseClient factory (no load-time client)', () => {
   const supabaseJs = fs.readFileSync(path.join(root, 'lib', 'supabase.js'), 'utf8');
+  assert.match(supabaseJs, /createSupabaseClient/);
   assert.match(supabaseJs, /createClient/);
-  assert.match(supabaseJs, /SUPABASE_URL/);
-  assert.match(supabaseJs, /SUPABASE_ANON_KEY/);
+  assert.ok(!supabaseJs.match(/window\.supabase\.createClient\(/), 'should not create client at load time');
 });
 
-test('index.html uses supabase auth state change listener', () => {
-  assert.match(html, /onAuthStateChange/);
-  assert.match(html, /supabase\.auth/);
+test('index.html initializes Supabase from /api/auth-config at runtime', () => {
+  assert.ok(html.includes("fetch('/api/auth-config')"), 'should fetch /api/auth-config');
+  assert.match(html, /createSupabaseClient\(config\.supabaseUrl, config\.supabaseAnonKey\)/);
+  assert.match(html, /this\.supabase = null/);
+});
+
+test('index.html has authAvailable state for graceful degradation', () => {
+  assert.match(html, /authAvailable: false/);
+  assert.match(html, /this\.authAvailable = true/);
+  assert.match(html, /this\.authAvailable = false/);
+});
+
+test('index.html has no red "Auth initialization failed" banner', () => {
+  assert.ok(!html.includes('Auth initialization failed'), 'red banner should be removed');
+});
+
+test('index.html disables auth form when authAvailable is false', () => {
+  assert.match(html, /!authAvailable/);
+});
+
+test('index.html shows read-only notice when auth unavailable', () => {
+  assert.match(html, /Sign-in unavailable in this environment/);
+  assert.match(html, /browse read-only/);
+});
+
+test('index.html uses this.supabase for auth methods', () => {
+  assert.match(html, /this\.supabase\.auth\.getSession/);
+  assert.match(html, /this\.supabase\.auth\.onAuthStateChange/);
+  assert.match(html, /this\.supabase\.auth\.signUp/);
+  assert.match(html, /this\.supabase\.auth\.signInWithPassword/);
+  assert.match(html, /this\.supabase\.auth\.signOut/);
+  assert.match(html, /this\.supabase\.auth\.updateUser/);
+});
+
+test('index.html calls /api/auth-signup for server-side Turnstile verification', () => {
+  assert.ok(html.includes("fetch('/api/auth-signup'"), 'should call /api/auth-signup');
+  assert.match(html, /turnstileToken: this\.turnstileToken/);
+});
+
+test('functions/api/auth-signup.js verifies Turnstile server-side', () => {
+  const signupJs = fs.readFileSync(path.join(root, 'functions', 'api', 'auth-signup.js'), 'utf8');
+  assert.match(signupJs, /TURNSTILE_SECRET_KEY/);
+  assert.match(signupJs, /challenges\.cloudflare\.com\/turnstile\/v0\/siteverify/);
+  assert.match(signupJs, /onRequestPost/);
 });
 
 // ── Provider dropdown ──
@@ -106,10 +147,6 @@ test('index.html includes signUp, signIn, signOut, updateProfile methods', () =>
   assert.match(html, /async signIn\(email, password\)/);
   assert.match(html, /async signOut\(\)/);
   assert.match(html, /async updateProfile\(updates\)/);
-  assert.match(html, /supabase\.auth\.signUp/);
-  assert.match(html, /supabase\.auth\.signInWithPassword/);
-  assert.match(html, /supabase\.auth\.signOut/);
-  assert.match(html, /supabase\.auth\.updateUser/);
 });
 
 // ── Stale domain check ──
