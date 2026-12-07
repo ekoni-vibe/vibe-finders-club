@@ -2,6 +2,9 @@ name = "propfindersclub"
 compatibility_date = "2026-11-01"
 pages_build_output_dir = "dist"
 
+[build]
+command = "npm run build"
+
 [vars]
 # BYOK Environment variables will be set in the Cloudflare Dashboard
 # SUPABASE_URL, SUPABASE_ANON_KEY, RESEND_API_KEY, OPENROUTER_API_KEY, GOOGLE_AI_STUDIO_KEY, MAKE_COM_WEBHOOK_SECRET
