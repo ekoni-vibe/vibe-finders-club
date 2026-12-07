@@ -17,5 +17,5 @@ function copyDir(src, dest) {
 if (!fs.existsSync('dist')) fs.mkdirSync('dist', { recursive: true });
 fs.copyFileSync('index.html', 'dist/index.html');
 fs.copyFileSync('business-models.js', 'dist/business-models.js');
-copyDir('functions', 'dist/functions');
+// Pages Functions live at project root /functions, NOT inside dist/
 console.log('Build complete');
