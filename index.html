@@ -168,6 +168,7 @@
         <a href="#byok-settings" class="shrink-0 px-3 py-2 text-slate-400">BYOK</a>
         <a href="#usage-meter" class="shrink-0 px-3 py-2 text-slate-400">Usage</a>
         <a href="#local-setup" class="shrink-0 px-3 py-2 text-slate-400">Local Setup</a>
+        <a href="#admin" class="shrink-0 px-3 py-2 text-slate-400" x-show="isAdmin">Admin</a>
       </nav>
     </header>
 
@@ -387,12 +388,19 @@
           :class="activeTab === 'local-setup' ? 'border-b-2 border-emerald-500 text-emerald-300' : 'border-b-2 border-transparent text-slate-400 hover:text-slate-200'"
           class="shrink-0 px-4 py-3 text-xs font-bold uppercase tracking-wider transition-colors min-h-[44px]"
         >Local Setup</a>
+        <a
+          href="#admin"
+          @click.prevent="setTab('admin')"
+          :class="activeTab === 'admin' ? 'border-b-2 border-emerald-500 text-emerald-300' : 'border-b-2 border-transparent text-slate-400 hover:text-slate-200'"
+          class="shrink-0 px-4 py-3 text-xs font-bold uppercase tracking-wider transition-colors min-h-[44px]"
+          x-show="isAdmin"
+        >Admin</a>
       </div>
     </div>
   </nav>
 
   <!-- Sign-in required overlay for gated tabs -->
-  <section class="mt-4 border-2 border-amber-700 bg-amber-900/20 p-6 text-center" x-show="['models','contracts','outreach','settings','profile','byok-settings','usage-meter'].includes(activeTab) && !isAuthenticated" x-cloak>
+  <section class="mt-4 border-2 border-amber-700 bg-amber-900/20 p-6 text-center" x-show="['models','contracts','outreach','settings','profile','byok-settings','usage-meter','admin'].includes(activeTab) && !isAuthenticated" x-cloak>
     <h2 class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Sign In Required</h2>
     <p class="text-xs text-slate-300 mb-4">This feature requires authentication. Please sign in or create an account from the Auth tab.</p>
     <button
@@ -2221,6 +2229,92 @@
     </div>
   </section>
 
+  <!-- Admin: Owner Observability (admin role only) -->
+  <section id="admin" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'admin' && isAdmin" x-cloak>
+    <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
+      // Owner Observability — Admin Dashboard
+    </h2>
+    <div class="border-2 border-amber-700 bg-amber-900/20 p-4 space-y-2">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-amber-300">Owner Observability — Not a Commercial Tier</h3>
+      <p class="mt-1 text-xs text-amber-200">
+        Software is 100% free; sustained by donations via Western Union / MoneyGram to Ebisa Wakjira Korssa (+251 911 763 270).
+        This dashboard is owner observability only — not a paid feature, not a commercial tier. No banking data is collected or stored.
+      </p>
+    </div>
+
+    <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4" x-show="adminMetrics.loading" x-cloak>
+      <div class="flex items-center gap-2 text-xs text-slate-400">Loading owner metrics…</div>
+    </div>
+
+    <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4" x-show="!adminMetrics.loading" x-cloak>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <article class="border-2 border-slate-700 bg-slate-900 p-4">
+          <h3 class="text-[10px] uppercase tracking-widest text-slate-500">Total Signups</h3>
+          <div class="text-2xl font-bold text-slate-100 mt-1" x-text="adminMetrics.totalSignups">0</div>
+        </article>
+        <article class="border-2 border-slate-700 bg-slate-900 p-4">
+          <h3 class="text-[10px] uppercase tracking-widest text-slate-500">Scrape Volume (7d)</h3>
+          <div class="text-2xl font-bold text-slate-100 mt-1" x-text="adminMetrics.scrapeVolume7d">0</div>
+        </article>
+        <article class="border-2 border-slate-700 bg-slate-900 p-4">
+          <h3 class="text-[10px] uppercase tracking-widest text-slate-500">Resend Sends Today</h3>
+          <div class="text-2xl font-bold text-slate-100 mt-1" x-text="adminMetrics.resendSendsToday">0</div>
+          <p class="text-[10px] text-slate-500 mt-1">Cap: 100/day</p>
+        </article>
+        <article class="border-2 border-slate-700 bg-slate-900 p-4">
+          <h3 class="text-[10px] uppercase tracking-widest text-slate-500">Error Rate (24h)</h3>
+          <div class="text-2xl font-bold text-slate-100 mt-1" x-text="adminMetrics.errorCount24h">0</div>
+        </article>
+      </div>
+
+      <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-widest text-slate-100">Active Deals per Pipeline Stage</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead class="bg-slate-800">
+              <tr class="border-b border-slate-700 text-slate-500 uppercase">
+                <th class="px-2 py-2 text-left">Stage</th>
+                <th class="px-2 py-2 text-right">Deals</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="row in adminMetrics.pipelineByStage" :key="row.stage">
+                <tr class="border-t border-slate-700/50">
+                  <td class="px-2 py-2 text-slate-300" x-text="row.stage"></td>
+                  <td class="px-2 py-2 text-slate-200 text-right" x-text="row.deal_count"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="border-2 border-slate-700 bg-slate-800 p-4 space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-widest text-slate-100">AI Usage Totals (BYOK)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead class="bg-slate-800">
+              <tr class="border-b border-slate-700 text-slate-500 uppercase">
+                <th class="px-2 py-2 text-left">Provider</th>
+                <th class="px-2 py-2 text-right">Calls</th>
+                <th class="px-2 py-2 text-right">Est. Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="row in adminMetrics.aiUsageByProvider" :key="row.provider">
+                <tr class="border-t border-slate-700/50">
+                  <td class="px-2 py-2 text-slate-300" x-text="row.provider"></td>
+                  <td class="px-2 py-2 text-slate-200 text-right" x-text="row.total_calls"></td>
+                  <td class="px-2 py-2 text-slate-200 text-right" x-text="`$${(row.total_cost_cents || 0 / 100).toFixed(2)}`"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <script>
     // Turnstile render callback
     window.vfcTurnstileCallback = (token) => {
@@ -2632,8 +2726,24 @@
           resend: { calls: 0, cost: '$0.00' },
         },
 
+        // Admin metrics state (owner observability)
+        adminMetrics: {
+          totalSignups: 0,
+          pipelineByStage: [],
+          scrapeVolume7d: 0,
+          resendSendsToday: 0,
+          aiCallsTotal: 0,
+          aiCostTotalCents: 0,
+          errorCount24h: 0,
+          loading: false,
+        },
+
         get isAuthenticated() {
           return !!this.user;
+        },
+
+        get isAdmin() {
+          return !!(this.user && this.user.app_metadata && this.user.app_metadata.role === 'admin');
         },
 
         get maskedOpenRouterKey() {
@@ -2871,8 +2981,14 @@
         },
 
         syncTabFromHash() {
-          const validTabs = ['dashboard', 'pipeline', 'valuation', 'models', 'contracts', 'outreach', 'settings', 'auth', 'profile', 'byok-settings', 'usage-meter', 'local-setup'];
+          const validTabs = ['dashboard', 'pipeline', 'valuation', 'models', 'contracts', 'outreach', 'settings', 'auth', 'profile', 'byok-settings', 'usage-meter', 'local-setup', 'admin'];
           const hash = window.location.hash.replace(/^#/, '');
+          // Non-admin users cannot access the admin route — redirect to dashboard
+          if (hash === 'admin' && !this.isAdmin) {
+            this.activeTab = 'dashboard';
+            window.location.hash = '#dashboard';
+            return;
+          }
           this.activeTab = validTabs.includes(hash) ? hash : 'dashboard';
           if (!window.location.hash || !validTabs.includes(hash)) {
             window.location.hash = '#' + this.activeTab;
@@ -2905,7 +3021,14 @@
                 if (event === 'SIGNED_OUT') {
                   this.activeTab = 'auth';
                 }
+                if (this.isAdmin) {
+                  this.fetchAdminMetrics();
+                }
               });
+
+              if (this.isAdmin) {
+                this.fetchAdminMetrics();
+              }
 
               // Render Turnstile widget if site key is available
               if (this.turnstileSiteKey) {
@@ -2954,6 +3077,70 @@
 
         async setTurnstileToken(token) {
           this.turnstileToken = token;
+        },
+
+        // ── Admin: fetch owner observability metrics (admin role only, gated by RLS) ──
+        async fetchAdminMetrics() {
+          if (!this.isAdmin || !this.supabase) return;
+          this.adminMetrics.loading = true;
+          try {
+            // Total signups via service-role-accessible count (uses anon key; RLS on auth.users is not bypassable client-side,
+            // so we count from a mirror table if available, otherwise fall back to 0 for non-admin)
+            // For now we track signups via pipeline_deals user_id distinct count as a proxy when auth.users is not directly queryable.
+            const { data: deals, error: e1 } = await this.supabase
+              .from('pipeline_deals')
+              .select('user_id');
+            if (!e1 && deals) {
+              const uniqueUsers = new Set(deals.map(d => d.user_id).filter(Boolean));
+              this.adminMetrics.totalSignups = uniqueUsers.size;
+            }
+
+            // Active deals per pipeline stage
+            const { data: stageRows, error: e2 } = await this.supabase
+              .from('v_admin_pipeline_stage_counts')
+              .select('stage, deal_count');
+            if (!e2 && stageRows) {
+              this.adminMetrics.pipelineByStage = stageRows;
+            }
+
+            // Scrape volume last 7d
+            const { data: scrapeRows, error: e3 } = await this.supabase
+              .from('v_admin_scrape_volume_7d')
+              .select('total_scraped');
+            if (!e3 && scrapeRows) {
+              this.adminMetrics.scrapeVolume7d = scrapeRows.reduce((sum, r) => sum + (r.total_scraped || 0), 0);
+            }
+
+            // Resend sends today
+            const { data: resendRows, error: e4 } = await this.supabase
+              .from('v_admin_resend_sends_today')
+              .select('sends_count');
+            if (!e4 && resendRows) {
+              this.adminMetrics.resendSendsToday = resendRows.reduce((sum, r) => sum + (r.sends_count || 0), 0);
+            }
+
+            // AI usage totals
+            const { data: aiRows, error: e5 } = await this.supabase
+              .from('v_admin_ai_usage_totals')
+              .select('provider, total_calls, total_cost_cents');
+            if (!e5 && aiRows) {
+              this.adminMetrics.aiUsageByProvider = aiRows;
+              this.adminMetrics.aiCallsTotal = aiRows.reduce((sum, r) => sum + (r.total_calls || 0), 0);
+              this.adminMetrics.aiCostTotalCents = aiRows.reduce((sum, r) => sum + (r.total_cost_cents || 0), 0);
+            }
+
+            // Error count last 24h
+            const { data: errRows, error: e6 } = await this.supabase
+              .from('v_admin_error_rate_24h')
+              .select('error_count');
+            if (!e6 && errRows) {
+              this.adminMetrics.errorCount24h = errRows.reduce((sum, r) => sum + (r.error_count || 0), 0);
+            }
+          } catch (err) {
+            console.error('fetchAdminMetrics failed:', err);
+          } finally {
+            this.adminMetrics.loading = false;
+          }
         },
 
         async signUp(email, password) {
