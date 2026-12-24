@@ -143,7 +143,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
-<body class="bg-terminal text-slate-200 font-mono min-h-screen" x-data="dealRoomApp()">
+<body class="bg-terminal text-slate-200 font-mono min-h-screen" x-data="dealRoomApp()" x-init="initAuth()">
 
   <div class="h-screen flex flex-col overflow-hidden bg-slate-900 text-slate-200">
     <!-- Mobile navigation -->
@@ -414,7 +414,7 @@
 
   <!-- Main Grid -->
   <main class="max-w-7xl mx-auto flex-1 overflow-y-auto min-h-0 p-4">
-    <section id="dashboard" aria-labelledby="dashboard-heading" class="mb-4 scroll-mt-24" x-show="activeTab === 'dashboard'" x-cloak>
+    <section id="dashboard" aria-labelledby="dashboard-heading" class="mb-4 scroll-mt-24" x-show="activeTab === 'dashboard' && isAuthenticated" x-cloak>
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="dashboard-heading" class="text-lg font-bold tracking-wide text-slate-100">Portfolio overview</h2>
@@ -471,8 +471,24 @@
         </article>
       </div>
     </section>
+
+    <section
+      class="border-2 border-slate-700 bg-slate-900 p-6 text-center"
+      x-show="activeTab === 'dashboard' && !isAuthenticated"
+      x-cloak
+    >
+      <h2 class="text-sm font-bold uppercase tracking-widest text-slate-100">Please sign in</h2>
+      <p class="mt-2 text-xs text-slate-400">Sign in to access the Dashboard workspace.</p>
+      <button
+        type="button"
+        @click="setTab('auth')"
+        class="mt-4 border-2 border-emerald-600 bg-emerald-900/40 px-4 py-2 text-xs uppercase tracking-wider text-emerald-300 hover:bg-emerald-900/50"
+      >
+        Go to Sign In
+      </button>
+    </section>
       <!-- Module 1 — Underwriting Desk (Pipeline tab) -->
-      <section id="diligence" aria-label="Deal diligence and underwriting" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'pipeline'" x-cloak>
+      <section id="diligence" aria-label="Deal diligence and underwriting" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'pipeline' && isAuthenticated" x-cloak>
         <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
           // Module 1 — Underwriting Desk
         </h2>
@@ -1276,7 +1292,7 @@
     </section>
 
     <!-- Module 3 — Kanban Pipeline & Contract Desk -->
-    <section id="pipeline" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 module-3-section scroll-mt-24" x-show="activeTab === 'pipeline'" x-cloak>
+    <section id="pipeline" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 module-3-section scroll-mt-24" x-show="activeTab === 'pipeline' && isAuthenticated" x-cloak>
       <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2 no-print">
         // Module 3 — Kanban Pipeline &amp; Contract Desk
       </h2>
@@ -1320,6 +1336,7 @@
               </div>
               <ul id="deal-modal-checklist" class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2"></ul>
             </section>
+
             <section aria-labelledby="deal-modal-contact-heading" class="border-t border-slate-700 pt-4">
               <h4 id="deal-modal-contact-heading" class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-300">Deal contact</h4>
               <p id="deal-modal-contact-name" class="text-sm font-bold text-slate-200"></p>
@@ -1519,6 +1536,22 @@
           <p x-text="contracts.wireInstructions"></p>
         </div>
       </div>
+    </section>
+
+    <section
+      class="border-2 border-slate-700 bg-slate-900 p-6 text-center"
+      x-show="activeTab === 'pipeline' && !isAuthenticated"
+      x-cloak
+    >
+      <h2 class="text-sm font-bold uppercase tracking-widest text-slate-100">Please sign in</h2>
+      <p class="mt-2 text-xs text-slate-400">Sign in to access the Pipeline workspace.</p>
+      <button
+        type="button"
+        @click="setTab('auth')"
+        class="mt-4 border-2 border-emerald-600 bg-emerald-900/40 px-4 py-2 text-xs uppercase tracking-wider text-emerald-300 hover:bg-emerald-900/50"
+      >
+        Go to Sign In
+      </button>
     </section>
 
     <!-- Module 5 — Seller Outreach & Feedback Relay -->
@@ -1954,7 +1987,7 @@
             </div>
             <button
               type="button"
-              @click="signIn(authEmail, authPassword)"
+              @click="signInWithPassword(authEmail, authPassword)"
               :disabled="authLoading || !turnstileToken || !authAvailable"
               class="w-full px-3 py-2 text-xs uppercase tracking-wider border-2 transition-colors min-h-[44px]"
               :class="
@@ -2697,6 +2730,8 @@
         // Supabase Auth state
         user: null,
         session: null,
+        isAuthenticated: false,
+        currentUser: null,
         authLoading: true,
         authMode: 'login',
         authError: '',
@@ -2736,10 +2771,6 @@
           aiCostTotalCents: 0,
           errorCount24h: 0,
           loading: false,
-        },
-
-        get isAuthenticated() {
-          return !!this.user;
         },
 
         get isAdmin() {
@@ -2900,8 +2931,6 @@
           });
 
           this.syncTabFromHash();
-          this.initAuth();
-
           window.addEventListener('hashchange', () => {
             this.syncTabFromHash();
           });
@@ -3007,17 +3036,21 @@
             const config = await configResp.json();
 
             if (config.available && config.supabaseUrl && config.supabaseAnonKey) {
-              this.supabase = createSupabaseClient(config.supabaseUrl, config.supabaseAnonKey);
+              this.supabase = supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
               this.turnstileSiteKey = config.turnstileSiteKey || null;
               this.authAvailable = true;
 
               const { data: { session } } = await this.supabase.auth.getSession();
               this.session = session;
               this.user = session?.user || null;
+              this.currentUser = this.user;
+              this.isAuthenticated = !!this.user;
 
               this.supabase.auth.onAuthStateChange((event, session) => {
                 this.session = session;
                 this.user = session?.user || null;
+                this.currentUser = this.user;
+                this.isAuthenticated = !!this.user;
                 if (event === 'SIGNED_OUT') {
                   this.activeTab = 'auth';
                 }
@@ -3188,7 +3221,7 @@
           }
         },
 
-        async signIn(email, password) {
+        async signInWithPassword(email, password) {
           this.authError = '';
           if (!this.authAvailable) {
             this.authError = 'Sign-in unavailable in this environment — browse read-only.';
@@ -3217,6 +3250,8 @@
             }
             this.user = null;
             this.session = null;
+            this.currentUser = null;
+            this.isAuthenticated = false;
             this.activeTab = 'auth';
           } catch (err) {
             this.authError = err.message || 'Logout failed';
