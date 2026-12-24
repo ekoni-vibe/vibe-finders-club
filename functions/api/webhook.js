@@ -1,143 +1,128 @@
-// functions/api/webhook.js
-// Cloudflare Pages Function — Make.com / Airtable webhook handler
-// Converts the legacy Express webhook (api/webhook.js + scripts/make-com-webhook.js)
-// to the Cloudflare Pages Functions format.
+const TARGET_ZIPS = ['38118', '44105', '63116', '64130'];
+const REVERSE_API_BASE_URL = 'https://api.reverseapi.dev/v1/real-estate/search';
+const SENSITIVE_TERM_PATTERN = /routing|account|iban|swift/i;
 
-const SENSITIVE_KEY_PATTERN = /routing|account|iban|swift|bank|wire/i;
-const SENSITIVE_VALUE_PATTERNS = [
-  /\b(?:routing|account)\s*(?:number|no\.?|#)\s*[:=#-]?\s*[A-Z0-9][A-Z0-9 -]{3,}/i,
-  /\bIBAN\s*[:= -]?\s*[A-Z]{2}\d{2}[A-Z0-9 ]{8,}/i,
-  /\b(?:SWIFT|BIC)\s*(?:code)?\s*[:= -]\s*[A-Z0-9]{8,11}\b/i,
-];
+function timingSafeEqual(left, right) {
+  if (left.length !== right.length) return false;
 
-function containsBankingPii(value) {
-  if (Array.isArray(value)) {
-    return value.some(containsBankingPii);
+  let mismatch = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    mismatch |= left.charCodeAt(index) ^ right.charCodeAt(index);
   }
-  if (value && typeof value === 'object') {
-    return Object.entries(value).some(([key, child]) =>
-      SENSITIVE_KEY_PATTERN.test(key) || containsBankingPii(child)
-    );
-  }
-  return typeof value === 'string' && SENSITIVE_VALUE_PATTERNS.some((p) => p.test(value));
+  return mismatch === 0;
 }
 
-function timingSafeEqual(a, b) {
-  if (a.length !== b.length) return false;
-  let result = 0;
-  for (let i = 0; i < a.length; i++) {
-    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return result === 0;
+function isAuthorized(request, secret) {
+  if (!secret) return false;
+
+  const authorization = request.headers.get('Authorization') || '';
+  if (!authorization.startsWith('Bearer ')) return false;
+
+  return timingSafeEqual(authorization.slice(7), secret);
 }
 
-function isAuthorized(request) {
-  const configuredSecret = (typeof process !== 'undefined' && process.env && process.env.MAKE_COM_WEBHOOK_SECRET) || undefined;
-  const authorization = request.headers.get('authorization') || '';
-  if (!configuredSecret || !authorization.startsWith('Bearer ')) return false;
-  const providedSecret = authorization.slice('Bearer '.length);
-  return timingSafeEqual(configuredSecret, providedSecret);
+function containsSensitiveTerms(body) {
+  return SENSITIVE_TERM_PATTERN.test(JSON.stringify(body));
 }
 
-function getDeal(payload) {
-  const deal = payload.deal || payload.record?.fields || payload.fields || payload;
-  if (!deal || typeof deal !== 'object' || Array.isArray(deal)) {
-    throw new TypeError('Payload must contain a deal object.');
-  }
-  return deal;
+function toNumber(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string') return null;
+
+  const parsed = Number(value.replace(/[^0-9.-]/g, ''));
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
-function calculateViabilityScore(deal) {
-  if (!deal.arv || !deal.price) return 50;
-  const margin = deal.arv - deal.price;
-  const marginPercent = (margin / deal.arv) * 100;
-  if (marginPercent > 30) return 90;
-  if (marginPercent > 20) return 75;
-  if (marginPercent > 10) return 60;
-  return 40;
+function extractListings(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (!payload || typeof payload !== 'object') return [];
+
+  const candidates = [
+    payload.listings,
+    payload.properties,
+    payload.results,
+    payload.data,
+    payload.items,
+  ];
+  return candidates.find(Array.isArray) || [];
 }
 
-function determineOfferType(deal) {
-  const score = calculateViabilityScore(deal);
-  if (score >= 75) return 'Premium Cash';
-  if (score >= 60) return 'Balloon Payment';
-  return 'Standard Cash';
-}
+function normalizeListing(listing, zip) {
+  if (!listing || typeof listing !== 'object') return null;
 
-export async function onRequestPost(context) {
-  try {
-    if (!isAuthorized(context.request)) {
-      return new Response(JSON.stringify({ error: 'Unauthorized webhook request.' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    let payload;
-    try {
-      payload = await context.request.json();
-    } catch {
-      return new Response(JSON.stringify({ error: 'Request body must be valid JSON.' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    if (containsBankingPii(payload)) {
-      return new Response(JSON.stringify({ error: 'Payload contains prohibited banking information.' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    let deal;
-    try {
-      deal = getDeal(payload);
-    } catch (error) {
-      return new Response(JSON.stringify({ error: error.message }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    const underwrittenDeal = {
-      ...deal,
-      stage: 'Underwritten',
-      viabilityScore: calculateViabilityScore(deal),
-      offerType: determineOfferType(deal),
-      source: 'Airtable',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    return new Response(
-      JSON.stringify({
-        ok: true,
-        message: 'Deal processed successfully',
-        dealId: underwrittenDeal.id || Date.now().toString(),
-        underwriting: underwrittenDeal,
-      }),
-      {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }
-    );
-  } catch (error) {
-    return new Response(
-      JSON.stringify({ error: 'Internal server error', message: error.message }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
-}
-
-export async function onRequestGet(context) {
-  return new Response(
-    JSON.stringify({
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      endpoint: '/api/webhook',
-      service: 'DealRoom Make.com Webhook (Cloudflare Pages Functions)',
-    }),
-    { status: 200, headers: { 'Content-Type': 'application/json' } }
+  const address = listing.address
+    || listing.streetAddress
+    || listing.formattedAddress
+    || listing.location?.address
+    || null;
+  const listPrice = toNumber(
+    listing.listPrice ?? listing.list_price ?? listing.price ?? listing.askingPrice
   );
+  const estimatedValue = toNumber(
+    listing.estimatedValue
+      ?? listing.estimated_value
+      ?? listing.avm
+      ?? listing.estimate
+      ?? listing.value
+  );
+
+  if (!address || listPrice === null || estimatedValue === null) return null;
+
+  return {
+    address,
+    zip: String(listing.zip ?? listing.postalCode ?? zip),
+    listPrice,
+    estimatedValue,
+    sourceUrl: listing.sourceUrl ?? listing.url ?? null,
+  };
+}
+
+function jsonResponse(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+export default async function onRequest(request, env, ctx) {
+  if (!isAuthorized(request, env.MAKE_COM_WEBHOOK_SECRET)) {
+    return jsonResponse({ error: 'Unauthorized webhook request.' }, 401);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: 'Request body must be valid JSON.' }, 400);
+  }
+
+  if (containsSensitiveTerms(body)) {
+    return jsonResponse({ error: 'Payload contains prohibited banking information.' }, 400);
+  }
+
+  const results = await Promise.all(
+    TARGET_ZIPS.map(async (zip) => {
+      const response = await fetch(`${REVERSE_API_BASE_URL}?zip=${zip}`, {
+        headers: { Accept: 'application/json' },
+        cf: { cacheTtl: 300, cacheEverything: true },
+      });
+
+      if (!response.ok) {
+        throw new Error(`ReverseAPI request failed for ZIP ${zip}: ${response.status}`);
+      }
+
+      const payload = await response.json();
+      return extractListings(payload)
+        .map((listing) => normalizeListing(listing, zip))
+        .filter(Boolean)
+        .filter(({ listPrice, estimatedValue }) => estimatedValue >= listPrice * 1.2);
+    })
+  );
+
+  const candidates = results.flat();
+  return jsonResponse({
+    ok: true,
+    count: candidates.length,
+    candidates,
+  });
 }
