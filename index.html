@@ -143,7 +143,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
-<body class="bg-terminal text-slate-200 font-mono min-h-screen" x-data="dealRoomApp()" x-init="initAuth()">
+<body class="bg-terminal text-slate-200 font-mono h-screen overflow-hidden" x-data="dealRoomApp()" x-init="initAuth()">
 
   <div class="h-screen flex flex-col overflow-hidden bg-slate-900 text-slate-200">
     <!-- Mobile navigation -->
@@ -399,21 +399,20 @@
     </div>
   </nav>
 
-  <!-- Sign-in required overlay for gated tabs -->
-  <section class="mt-4 border-2 border-amber-700 bg-amber-900/20 p-6 text-center" x-show="['models','contracts','outreach','settings','profile','byok-settings','usage-meter','admin'].includes(activeTab) && !isAuthenticated" x-cloak>
-    <h2 class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Sign In Required</h2>
-    <p class="text-xs text-slate-300 mb-4">This feature requires authentication. Please sign in or create an account from the Auth tab.</p>
-    <button
-      type="button"
-      @click="setTab('auth')"
-      class="px-3 py-1.5 text-xs uppercase tracking-wider border-2 border-emerald-600 bg-emerald-900/40 hover:bg-emerald-900/50 text-emerald-300"
-    >
-      Go to Auth
-    </button>
-  </section>
-
   <!-- Main Grid -->
-  <main class="max-w-7xl mx-auto flex-1 overflow-y-auto min-h-0 p-4">
+  <main class="w-full max-w-7xl mx-auto flex-1 overflow-y-auto min-h-0 p-4">
+    <!-- Sign-in required overlay for gated tabs -->
+    <section class="border-2 border-amber-700 bg-amber-900/20 p-6 text-center" x-show="['models','contracts','outreach','settings','profile','byok-settings','usage-meter','admin'].includes(activeTab) && !isAuthenticated" x-cloak>
+      <h2 class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Sign In Required</h2>
+      <p class="text-xs text-slate-300 mb-4">This feature requires authentication. Please sign in or create an account from the Auth tab.</p>
+      <button
+        type="button"
+        @click="setTab('auth')"
+        class="px-3 py-1.5 text-xs uppercase tracking-wider border-2 border-emerald-600 bg-emerald-900/40 hover:bg-emerald-900/50 text-emerald-300"
+      >
+        Go to Auth
+      </button>
+    </section>
     <section id="dashboard" aria-labelledby="dashboard-heading" class="mb-4 scroll-mt-24" x-show="activeTab === 'dashboard' && isAuthenticated" x-cloak>
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -1233,7 +1232,7 @@
 
       </section>
 
-    <section id="valuation" aria-labelledby="valuation-heading" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'valuation'" x-cloak>
+    <section id="valuation" aria-labelledby="valuation-heading" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'valuation'" x-cloak>
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="valuation-heading" class="text-sm font-bold uppercase tracking-widest text-slate-200">AI Valuation Calculator</h2>
@@ -1724,7 +1723,7 @@
     </section>
 
     <!-- Models — Business Model Configuration -->
-    <section id="models" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'models' && isAuthenticated" x-cloak>
+    <section id="models" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'models' && isAuthenticated" x-cloak>
       <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
         // Business Model
       </h2>
@@ -1765,7 +1764,7 @@
     </section>
 
     <!-- Contracts — Immutable Snapshot Generators -->
-    <section id="contracts" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24 module-3-section" x-show="activeTab === 'contracts' && isAuthenticated" x-cloak>
+    <section id="contracts" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24 module-3-section" x-show="activeTab === 'contracts' && isAuthenticated" x-cloak>
       <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
         // Contract Desk
       </h2>
@@ -1849,7 +1848,7 @@
     </section>
 
     <!-- Settings — JSON Import/Export & Support -->
-    <section id="settings" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'settings' && isAuthenticated" x-cloak>
+    <section id="settings" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'settings' && isAuthenticated" x-cloak>
       <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
         // Settings
       </h2>
@@ -1888,7 +1887,7 @@
     </section>
 
     <!-- Local Setup — BYOK Guide -->
-    <section id="local-setup" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'local-setup'" x-cloak>
+    <section id="local-setup" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'local-setup'" x-cloak>
       <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
         // Local Setup & BYOK Guide
       </h2>
@@ -1937,7 +1936,7 @@
     </section>
 
   <!-- Auth — Login / Signup (public, unauthenticated only) -->
-  <section id="auth" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'auth' && !isAuthenticated" x-cloak>
+  <section id="auth" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'auth' && !isAuthenticated" x-cloak>
     <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
       // Sign In / Create Account
     </h2>
@@ -2055,7 +2054,7 @@
   </section>
 
   <!-- Profile — user metadata view (authenticated only) -->
-  <section id="profile" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'profile' && isAuthenticated" x-cloak>
+  <section id="profile" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'profile' && isAuthenticated" x-cloak>
     <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
       // Profile
     </h2>
@@ -2133,7 +2132,7 @@
   </section>
 
   <!-- BYOK Settings — AI provider + masked keys (authenticated only) -->
-  <section id="byok-settings" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'byok-settings' && isAuthenticated" x-cloak>
+  <section id="byok-settings" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'byok-settings' && isAuthenticated" x-cloak>
     <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
       // BYOK Settings
     </h2>
@@ -2208,7 +2207,7 @@
   </section>
 
   <!-- Usage & Billing Transparency Meter (authenticated only) -->
-  <section id="usage-meter" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'usage-meter' && isAuthenticated" x-cloak>
+  <section id="usage-meter" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'usage-meter' && isAuthenticated" x-cloak>
     <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
       // Usage &amp; Billing Transparency
     </h2>
@@ -2260,7 +2259,7 @@
   </section>
 
   <!-- Admin: Owner Observability (admin role only) -->
-  <section id="admin" class="mt-4 border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'admin' && isAdmin" x-cloak>
+  <section id="admin" class="border-2 border-slate-700 bg-slate-900 p-4 space-y-4 scroll-mt-24" x-show="activeTab === 'admin' && isAdmin" x-cloak>
     <h2 class="text-xs uppercase tracking-widest text-slate-400 border-b-2 border-slate-700 pb-2">
       // Owner Observability — Admin Dashboard
     </h2>
